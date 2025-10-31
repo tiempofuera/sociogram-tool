@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sociogram Radar</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    svg {
+      background-color: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    h1 { color: #333; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Mi Sociograma Radar</h1>
+  <svg id="sociogram" width="650" height="650"></svg>
+
+  <script>
+    const svg = d3.select("#sociogram");
+    const width = +svg.attr("width");
+    const height = +svg.attr("height");
+    const center = { x: width / 2, y: height / 2 };
+
+    // Datos de ejemplo — puedes reemplazarlos por los tuyos
+    const people = [
+      { name: "Ana", connections: ["Carlos", "Luisa"] },
+      { name: "Carlos", connections: ["Ana"] },
+      { name: "Luisa", connections: ["Ana", "Sofía"] },
+      { name: "Sofía", connections: [] },
+      { name: "Marcos", connections: ["Ana"] }
+    ];
+
+    // Calcula las posiciones de los nodos en un círculo
+    const nodes = people.map((p, i) => ({
+      ...p,
+      x: center.x + 250 * Math.cos((i / people.length) * 2 * Math.PI),
+      y: center.y + 250 * Math.sin((i / people.length) * 2 * Math.PI)
+    }));
+
+    // Determina si una conexión es mutua
+    function isMutual(a, b) {
+      const personA = people.find(p => p.name === a);
+      const personB = people.find(p => p.name === b);
+      return personA && personB && 
+             personA.connections.includes(b) && 
+             personB.connections.includes(a);
+    }
+
+    // Dibuja las conexiones
+    nodes.forEach(n => {
+      n.connections.forEach(c => {
+        const target = nodes.find(p => p.name === c);
+        if (target) {
+          const mutual = isMutual(n.name, target.name);
+
+          const line = svg.append("line")
+            .attr("x1", n.x)
+            .attr("y1", n.y)
+            .attr("x2", target.x)
+            .attr("y2", target.y)
+            .attr("stroke", mutual ? "#4ade80" : "#60a5fa")
+            .attr("stroke-dasharray", mutual ? "0" : "4 4")
+            .attr("stroke-width", mutual ? 3 : 2)
+            .attr("marker-end", mutual ? "" : "url(#arrow)");
+
+          // Agregar flecha solo a las unidireccionales
+          if (!mutual) {
+            svg.append("defs").append("marker")
+              .attr("id", "arrow")
+              .attr("viewBox", "0 0 10 10")
+              .attr("refX", 10)
+              .attr("refY", 5)
+              .attr("markerWidth", 6)
+              .attr("markerHeight", 6)
+              .attr("orient", "auto-start-reverse")
+              .append("path")
+              .attr("d", "M 0 0 L 10 5 L 0 10 z")
+              .attr("fill", "#60a5fa");
+          }
+        }
+      });
+    });
+
+    // Dibuja nodos (personas)
+    svg.selectAll("circle")
+      .data(nodes)
+      .enter()
+      .append("circle")
+      .attr("cx", d => d.x)
+      .attr("cy", d => d.y)
+      .attr("r", 28)
+      .attr("fill", "#6366f1");
+
+    // Nombres
+    svg.selectAll("text")
+      .data(nodes)
+      .enter()
+      .append("text")
+      .attr("x", d => d.x)
+      .attr("y", d => d.y + 5)
+      .attr("text-anchor", "middle")
+      .attr("fill", "white")
+      .attr("font-size", "13px")
+      .attr("font-weight", "500")
+      .text(d => d.name);
+  </script>
+</body>
+</html>
